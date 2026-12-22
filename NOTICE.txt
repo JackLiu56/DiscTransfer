@@ -1,0 +1,14 @@
+DiscTransfer
+Built for FiiO SNOWSKY DISC.
+
+The foreground setup and the Wi-Fi view, keyboard and session helper adapt
+FiiO's SNOWSKY DISC third-party SDK Wooden Fish example at aebf97f.
+The C executable incorporates the SDK LVGL 8.4 build, lv_drivers and
+FreeType 2.10.2. Portions of this software are copyright (c) The FreeType
+Project (www.freetype.org). All rights reserved.
+
+The SFTP executable uses the Go runtime, golang.org/x/crypto,
+golang.org/x/sys, github.com/pkg/sftp and github.com/kr/fs.
+See the licenses directory for upstream notices. SDK components remain
+subject to their respective upstream terms. This is an independent project.
+

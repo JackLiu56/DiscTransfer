@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 160 160">
+  <defs>
+    <linearGradient id="disc" x2=".82" y2="1">
+      <stop stop-color="#1e3943"/>
+      <stop offset="1" stop-color="#09121d"/>
+    </linearGradient>
+    <linearGradient id="ring" x2=".35" y2="1">
+      <stop stop-color="#9dfcdc"/>
+      <stop offset="1" stop-color="#22c3a6"/>
+    </linearGradient>
+  </defs>
+  <circle cx="80" cy="80" r="79" fill="url(#disc)"/>
+  <g fill="none" stroke-width="6" stroke-linecap="round">
+    <path stroke="url(#ring)" d="M30 40a64 64 0 1 1 0 80"/>
+    <path stroke="#438e87" d="M54 37a50 50 0 1 1 0 86" stroke-width="3"/>
+  </g>
+  <circle cx="80" cy="80" r="12" fill="#0c1520" stroke="#e6fff7" stroke-width="5"/>
+  <g fill="none" stroke-linejoin="round" stroke-linecap="round" stroke-width="9">
+    <path stroke="#68f0c3" d="M18 65h34M39 52l13 13-13 13"/>
+    <path stroke="#f3fbff" d="M52 98H18m13-13L18 98l13 13"/>
+  </g>
+</svg>

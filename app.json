@@ -1,0 +1,9 @@
+{
+    "schema_version": 1,
+    "name": "DiscTransfer",
+    "icon": "icon.png",
+    "executable": "disctransfer",
+    "audio_mode": "self",
+    "power_manage": "y",
+    "long_press_exit": "y"
+}
