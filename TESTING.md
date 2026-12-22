@@ -1,6 +1,12 @@
-# DiscTransfer V0.2.0 verification
+# DiscTransfer verification
 
-## Release checks
+## V0.2.2 battery display
+
+The MIPS emulator runs the SDK LVGL code with simulated gauge files in a temporary directory. Production reads the firmware gauge at `/sys/class/power_supply/cw221X-bat`. The emulator verifies immediate display, the three-second refresh interval, 0% and 100%, charging and discharging, 15% and 16%, missing current, invalid capacity, missing files and recovery. The test checks that the indicator is on the top layer, does not intercept taps and fits over the password title. The transfer, Wi-Fi and keyboard smoke tests also run with the indicator visible.
+
+Physical validation is pending. On a DISC, compare the percentage with the stock UI, then connect and disconnect USB during a transfer. Allow one refresh interval after the gauge changes. Check the indicator at the 80% charging protection limit if enabled. A zero or negative current should hide the bolt even with USB connected. Do not deliberately drain the battery during a write.
+
+## V0.2.0 release checks
 
 All network transfer tests used synthetic files and a temporary filesystem. No real TF card was mounted. No firmware files were written. The host session denied WSL access, so the SDK C compiler ran in an isolated x86-64 Linux guest. Go 1.27.5 cross-compiled the helper on Windows. The WSL wrapper was syntax-checked with Bash, and its build stages were checked separately. It still needs a start-to-finish run inside the user's Ubuntu installation.
 
@@ -31,7 +37,7 @@ CGO_ENABLED=0 GOOS=linux GOARCH=mipsle GOMIPS=softfloat \
 
 Run `./server-tests -test.v -test.timeout=90s` in the guest. Use an ordinary Unix filesystem for test fixtures because the suite also checks link rejection.
 
-`make build/screens SDK_ROOT=/path/to/sdk-export` builds a separate emulator-only test. Run it only in a disposable, network-isolated Linux MIPS guest with its own wlan0 address, procfs, writable tmpfs mounted at /tmp/sdcard, a matching loader and SDK shared libraries. Put disc-sftp next to screens. In the disposable guest only, create /usr/data/fiio and seed the simulated Home Audio profile with `printf '%064d' 1 | ./disc-sftp --remember 486f6d6520417564696f`. This test changes application settings. Never run it against real profiles. This test briefly opens the real listener and writes ten raw RGBA frames in its working directory. It does not emulate a physical LCD, real WLAN association, or actual power-key events. Neither test binary ships on the TF card.
+`make build/screens SDK_ROOT=/path/to/sdk-export` builds a separate emulator-only test. Run it only in a disposable, network-isolated Linux MIPS guest with its own wlan0 address, procfs, writable tmpfs mounted at /tmp/sdcard, a matching loader and SDK shared libraries. Put disc-sftp next to screens. In the disposable guest only, create /usr/data/fiio and seed the simulated Home Audio profile with `printf '%064d' 1 | ./disc-sftp --remember 486f6d6520417564696f`. This test changes application settings. Never run it against real profiles. This test briefly opens the real listener and writes eleven raw RGBA frames in its working directory. It does not emulate a physical LCD, real WLAN association, or actual power-key events. Neither test binary ships on the TF card.
 
 ## DISC acceptance checklist
 

@@ -1,5 +1,6 @@
 /* MIPS smoke test for an isolated emulator with a synthetic wlan0, a
  * temporary card mount and no LCD. This binary is never packaged. */
+#define BATTERY_SYSFS "/tmp/disc-test-gauge"
 #include "../src/home.c"
 #include <assert.h>
 #define channel radio_fd
@@ -72,6 +73,74 @@ static void wait_for_save(void)
     assert(!saving && lv_scr_act() == home);
 }
 
+static void fixture(const char *name, const char *data)
+{
+    if (!data) {
+        assert(unlink(name) == 0 || errno == ENOENT);
+        return;
+    }
+    FILE *file = fopen(name, "w");
+    assert(file);
+    assert(fputs(data, file) >= 0);
+    assert(fclose(file) == 0);
+}
+
+static void gauge(const char *capacity, const char *current)
+{
+    fixture(BATTERY_SYSFS "/capacity", capacity);
+    fixture(BATTERY_SYSFS "/current_now", current);
+}
+
+static void check_battery(const char *text, int color)
+{
+    assert(!strcmp(lv_label_get_text(battery), text));
+    lv_color_t fg = lv_obj_get_style_text_color(battery, LV_PART_MAIN);
+    assert(fg.full == lv_color_hex(color).full);
+    assert(lv_obj_get_parent(battery) == lv_layer_top());
+    assert(!lv_obj_has_flag(battery, LV_OBJ_FLAG_CLICKABLE));
+    lv_obj_update_layout(battery);
+    assert(lv_obj_get_y(battery) + lv_obj_get_height(battery) <= 34);
+    assert(lv_obj_get_width(battery) <= 90);
+}
+
+static void test_battery(void)
+{
+    check_battery(LV_SYMBOL_BATTERY_EMPTY "  --", MUTED);
+    gauge("100\n", "82000\n");
+    lv_tick_inc(BATTERY_REFRESH_MS - 1);
+    lv_timer_handler();
+    check_battery(LV_SYMBOL_BATTERY_EMPTY "  --", MUTED);
+    lv_tick_inc(1);
+    lv_timer_handler();
+    check_battery(LV_SYMBOL_CHARGE " " LV_SYMBOL_BATTERY_FULL "  100%", MINT);
+    capture("full.rgba");
+    gauge("16\n", NULL);
+    refresh_battery(NULL);
+    check_battery(LV_SYMBOL_BATTERY_EMPTY "  16%", TEXT);
+    gauge("15\n", "-50000\n");
+    refresh_battery(NULL);
+    check_battery(LV_SYMBOL_BATTERY_EMPTY "  15%", STOP);
+    gauge("15\n", "1000\n");
+    refresh_battery(NULL);
+    check_battery(LV_SYMBOL_CHARGE " " LV_SYMBOL_BATTERY_EMPTY "  15%", MINT);
+    gauge("0\n", NULL);
+    refresh_battery(NULL);
+    check_battery(LV_SYMBOL_BATTERY_EMPTY "  0%", STOP);
+    gauge("80\n", "0\n");
+    refresh_battery(NULL);
+    check_battery(LV_SYMBOL_BATTERY_3 "  80%", TEXT);
+    gauge("101\n", "10\n");
+    refresh_battery(NULL);
+    check_battery(LV_SYMBOL_BATTERY_EMPTY "  --", MUTED);
+    gauge("32x\n", "10\n");
+    refresh_battery(NULL);
+    check_battery(LV_SYMBOL_BATTERY_EMPTY "  --", MUTED);
+    gauge("76\n", "-56000\n");
+    refresh_battery(NULL);
+    check_battery(LV_SYMBOL_BATTERY_3 "  76%", TEXT);
+    puts("PASS: gauge timer, level, charging, low, missing, invalid and recovery");
+}
+
 int main(void)
 {
     lv_init();
@@ -88,7 +157,9 @@ int main(void)
     touch.type = LV_INDEV_TYPE_POINTER;
     touch.read_cb = read_pointer;
     assert(lv_indev_drv_register(&touch));
+    assert(mkdir(BATTERY_SYSFS, 0700) == 0);
     home_create();
+    test_battery();
     capture("offline.rgba");
 
     /* Populate only the view, without enabling the hardware radio. */
@@ -153,6 +224,8 @@ int main(void)
     }
     if (!ready) fprintf(stderr, "Service error %s\n", error);
     assert(ready && custom);
+    gauge("12\n", "-60000\n");
+    refresh_battery(NULL);
     capture("custom.rgba");
     transfer_stop();
     paint();
@@ -172,9 +245,16 @@ int main(void)
     clients = 1;
     strcpy(space, "86.2 GiB free");
     paint();
+    gauge("64\n", "60000\n");
+    refresh_battery(NULL);
     capture("running.rgba");
     lv_event_send(right, LV_EVENT_CLICKED, NULL);
+    gauge(NULL, NULL);
+    lv_tick_inc(BATTERY_REFRESH_MS);
+    lv_timer_handler();
+    check_battery(LV_SYMBOL_BATTERY_EMPTY "  --", MUTED);
     capture("key.rgba");
+    assert(rmdir(BATTERY_SYSFS) == 0);
     puts("PASS: UI, IPC, listener start and stop");
     return 0;
 }

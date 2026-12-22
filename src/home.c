@@ -23,11 +23,16 @@
 #define BODY (&lv_font_montserrat_20)
 #define LARGE (&lv_font_montserrat_24)
 #define TF "/tmp/sdcard"
+#ifndef BATTERY_SYSFS
+#define BATTERY_SYSFS "/sys/class/power_supply/cw221X-bat"
+#endif
+#define BATTERY_REFRESH_MS 3000
+#define BATTERY_LOW 15
 
 static lv_obj_t *home, *details, *state, *endpoint, *card, *password, *summary;
 static lv_obj_t *action, *left, *right, *caption, *description, *hash, *notice;
 static const lv_font_t *name_font;
-static lv_obj_t *edit_password, *login_caption;
+static lv_obj_t *edit_password, *login_caption, *battery;
 static bool custom;
 static char ip[INET_ADDRSTRLEN], bound[INET_ADDRSTRLEN], error[80], space[40];
 static bool mounted, ready;
@@ -54,6 +59,49 @@ static lv_obj_t *label(lv_obj_t *parent, int y, const char *text,
     lv_label_set_text(obj, text);
     lv_obj_align(obj, LV_ALIGN_TOP_MID, 0, y);
     return obj;
+}
+
+/* The CW221X gauge exposes capacity and signed current, but no status node.
+ * Only read the gauge. Firmware keeps control of USB power and charging. */
+static bool gauge_value(const char *path, long *value)
+{
+    FILE *file = fopen(path, "r");
+    if (!file)
+        return false;
+    char data[32];
+    bool ok = fgets(data, sizeof(data), file) != NULL;
+    fclose(file);
+    if (!ok)
+        return false;
+    char *end;
+    errno = 0;
+    long n = strtol(data, &end, 10);
+    if (errno || end == data || (*end && strcmp(end, "\n")))
+        return false;
+    *value = n;
+    return true;
+}
+
+static void refresh_battery(lv_timer_t *timer)
+{
+    (void)timer;
+    long percent, current;
+    char text[32] = LV_SYMBOL_BATTERY_EMPTY "  --";
+    int color = MUTED;
+    if (gauge_value(BATTERY_SYSFS "/capacity", &percent) && percent >= 0 && percent <= 100) {
+        bool charging = gauge_value(BATTERY_SYSFS "/current_now", &current) && current > 0;
+        const char *icon = percent >= 95 ? LV_SYMBOL_BATTERY_FULL :
+                           percent >= 70 ? LV_SYMBOL_BATTERY_3 :
+                           percent >= 45 ? LV_SYMBOL_BATTERY_2 :
+                           percent >= 20 ? LV_SYMBOL_BATTERY_1 : LV_SYMBOL_BATTERY_EMPTY;
+        snprintf(text, sizeof(text), "%s%s  %ld%%",
+                 charging ? LV_SYMBOL_CHARGE " " : "", icon, percent);
+        color = charging ? MINT : percent <= BATTERY_LOW ? STOP : TEXT;
+    }
+    if (strcmp(lv_label_get_text(battery), text)) {
+        lv_label_set_text(battery, text);
+        lv_obj_set_style_text_color(battery, lv_color_hex(color), 0);
+    }
 }
 
 static lv_obj_t *button(lv_obj_t *parent, int x, int y, int w, int h,
@@ -355,6 +403,11 @@ void home_create(void)
         name_font = font.font;
     home = lv_scr_act();
     style(home);
+    /* A single non-interactive overlay stays above every screen. */
+    battery = label(lv_layer_top(), 17, "", SMALL, MUTED);
+    lv_obj_clear_flag(battery, LV_OBJ_FLAG_CLICKABLE | LV_OBJ_FLAG_SCROLLABLE);
+    refresh_battery(NULL);
+    lv_timer_create(refresh_battery, BATTERY_REFRESH_MS, NULL);
     label(home, 35, "DiscTransfer", BODY, TEXT);
     state = label(home, 68, "", SMALL, MUTED);
     endpoint = label(home, 120, "", LARGE, TEXT);

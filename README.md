@@ -41,6 +41,12 @@ SFTP file transfer for the FiiO SNOWSKY DISC. This is an independent application
 
 Tap **Key** and compare the entire Ed25519 SHA-256 fingerprint before trusting the server. Read all three lines in order without spaces. The host key changes on every server start, even when using a fixed password. Only random passwords rotate. If a client has a cached host key, verify the new fingerprint on the DISC before accepting a replacement. Never accept a mismatch. Prefer session-only trust when available.
 
+## Battery display
+
+The top of every screen shows the DISC battery level. A mint lightning bolt indicates positive charging current. At 15% or less, the indicator turns red unless the battery is charging. Two dashes mean the level is unavailable. A reading of 0% is a valid empty battery.
+
+DiscTransfer checks the stock CW221X gauge every three seconds. It only reads capacity and current. The firmware still controls USB power and charging protection. A connected cable may supply power without charging the battery. Older firmware can report zero current even when charging, so the bolt may stay hidden.
+
 ## Credentials
 
 **Wi-Fi.** A successful protected connection and DHCP lease save a per-SSID WPA key automatically. When a network says **Saved**, select it, leave the input empty and press **Connect**. Entering a new password instead replaces the saved profile only after success. Use **Forget** on that screen to delete the saved key. Disconnect first if that network is active. There is no automatic association on launch. Previously saved credentials are never filled into the visible text field.
@@ -80,7 +86,7 @@ sudo apt-get install -y make git curl ca-certificates unzip tar gzip dpkg \
 # From the directory containing the source zip, in WSL
 mkdir -p "$HOME/disc-work"
 # Substitute the exact file name of the downloaded source archive.
-unzip DiscTransfer-V0.2.0-Source-with-Actions.zip -d "$HOME/disc-work"
+unzip DiscTransfer-V0.2.2-Source.zip -d "$HOME/disc-work"
 cd "$HOME/disc-work/DiscTransfer"
 bash build-wsl.sh
 ```
